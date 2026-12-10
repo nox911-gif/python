@@ -1,10 +1,11 @@
+
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080808">
-<meta name="description" content="NOX Python Studio">
+<meta name="description" content="NOX Python Studio — محرر Python يعمل في المتصفح">
 <title>NOX Python Studio</title>
 
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
@@ -79,7 +80,6 @@ button:focus-visible {
 .primary {
   background: var(--red);
   border-color: var(--red);
-  color: white;
   font-weight: bold;
 }
 
@@ -193,11 +193,16 @@ main {
 
 .file-name {
   color: #ddd;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 65%;
 }
 
 .file-meta {
   color: #777;
   font-size: 11px;
+  white-space: nowrap;
 }
 
 .CodeMirror {
@@ -262,10 +267,21 @@ main {
   overscroll-behavior: contain;
 }
 
-.output { color: #eee; }
-.error { color: #ff7777; }
-.info { color: #999; }
-.success { color: var(--green); }
+.output {
+  color: #eee;
+}
+
+.error {
+  color: #ff7777;
+}
+
+.info {
+  color: #999;
+}
+
+.success {
+  color: var(--green);
+}
 
 .menu-wrap {
   position: relative;
@@ -276,7 +292,7 @@ main {
   position: absolute;
   top: 42px;
   left: 0;
-  width: 210px;
+  width: 220px;
   max-height: min(75vh, 520px);
   overflow: auto;
   z-index: 30;
@@ -369,6 +385,17 @@ main {
   font-size: 10px;
 }
 
+.hint {
+  margin: 9px 2px 0;
+  color: #777;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.hint code {
+  color: #bbb;
+}
+
 @media(max-width:600px) {
   header {
     height: 52px;
@@ -436,13 +463,8 @@ main {
 
     <span class="spacer"></span>
 
-    <button id="stop" class="danger" type="button" disabled>
-      إيقاف
-    </button>
-
-    <button id="run" class="primary" type="button">
-      ▶ تشغيل
-    </button>
+    <button id="stop" class="danger" type="button" disabled>إيقاف</button>
+    <button id="run" class="primary" type="button">▶ تشغيل</button>
 
     <div class="menu-wrap">
       <button id="menuToggle" type="button"
@@ -474,12 +496,19 @@ main {
   <section class="workspace">
     <div class="editor-head">
       <span class="file-name" id="fileName">main.py</span>
-      <span class="file-meta" id="lineInfo">Python · 9 أسطر</span>
+      <span class="file-meta" id="lineInfo">Python · 1 سطر</span>
     </div>
 
     <textarea id="editor" spellcheck="false"></textarea>
     <textarea id="fallback" spellcheck="false"></textarea>
   </section>
+
+  <p class="hint">
+    الاختصارات: <code>Ctrl + Enter</code> تشغيل ·
+    <code>Ctrl + S</code> حفظ ·
+    <code>Ctrl + /</code> تعليق السطر.
+    المكتبات التي يتم تحميلها تلقائياً هي المتوافقة والمتاحة ضمن Pyodide.
+  </p>
 
   <section class="terminal">
     <div class="terminal-head">
@@ -519,7 +548,7 @@ main {
 
 const $ = id => document.getElementById(id);
 
-const STORAGE_KEY = "nox-python-studio-code-v3";
+const STORAGE_KEY = "nox-python-studio-code-v4";
 
 const sample = `# Welcome to NOX Python Studio
 
@@ -547,11 +576,17 @@ let activeRequest = 0;
 let startupTimer = null;
 let saveTimer = null;
 let toastTimer = null;
+let flushTimer = null;
 
 let currentFileName = "main.py";
-let outputLines = 0;
+let outputLineCount = 0;
 
-const MAX_OUTPUT_LINES = 1800;
+const outputQueue = [];
+
+const MAX_OUTPUT_LINES = 1600;
+const MAX_OUTPUT_CHARS = 350000;
+
+let outputCharCount = 0;
 
 function toast(message) {
   const el = $("toast");
@@ -601,8 +636,10 @@ function scheduleLocalSave() {
   saveTimer = setTimeout(() => {
     try {
       localStorage.setItem(STORAGE_KEY, getCode());
-    } catch (_) {}
-  }, 250);
+    } catch (_) {
+      toast("تعذر الحفظ المحلي؛ مساحة التخزين ممتلئة");
+    }
+  }, 300);
 }
 
 function initializeEditor() {
@@ -631,7 +668,10 @@ function initializeEditor() {
         "Cmd-Enter": runCode,
 
         "Ctrl-S": saveFile,
-        "Cmd-S": saveFile
+        "Cmd-S": saveFile,
+
+        "Ctrl-/": "toggleComment",
+        "Cmd-/": "toggleComment"
       }
     });
 
@@ -649,8 +689,8 @@ function initializeEditor() {
       scheduleLocalSave();
     });
 
-    appendOutput(
-      "تعذر تحميل المحرر المتقدم؛ تم تفعيل المحرر الأساسي.",
+    queueOutput(
+      "تعذر تحميل CodeMirror؛ تم تفعيل المحرر الأساسي.",
       "info"
     );
   }
@@ -664,43 +704,83 @@ function initializeEditor() {
   setCode(restored !== null ? restored : sample);
 }
 
-function appendOutput(message, type = "output") {
+function queueOutput(message, type = "output") {
   const text = String(message ?? "");
-  const lines = text.split("\n");
+  const parts = text.split("\n");
+
+  for (const part of parts) {
+    outputQueue.push({
+      text: part,
+      type,
+      chars: part.length + 1
+    });
+  }
+
+  if (!flushTimer) {
+    flushTimer = setTimeout(flushOutput, 35);
+  }
+}
+
+function flushOutput() {
+  flushTimer = null;
+
+  if (!outputQueue.length) return;
 
   const fragment = document.createDocumentFragment();
 
-  for (const part of lines) {
+  while (outputQueue.length) {
+    const item = outputQueue.shift();
     const row = document.createElement("div");
 
-    row.className = type;
-    row.textContent = part;
+    row.className = item.type;
+    row.textContent = item.text;
 
     fragment.appendChild(row);
-    outputLines++;
+
+    outputLineCount++;
+    outputCharCount += item.chars;
   }
 
-  $("output").appendChild(fragment);
+  const out = $("output");
+
+  out.appendChild(fragment);
 
   while (
-    outputLines > MAX_OUTPUT_LINES &&
-    $("output").firstElementChild
+    outputLineCount > MAX_OUTPUT_LINES ||
+    outputCharCount > MAX_OUTPUT_CHARS
   ) {
-    $("output").firstElementChild.remove();
-    outputLines--;
+    const first = out.firstElementChild;
+
+    if (!first) break;
+
+    outputCharCount -= first.textContent.length + 1;
+
+    first.remove();
+    outputLineCount--;
   }
 
-  const output = $("output");
+  out.scrollTop = out.scrollHeight;
 
-  output.scrollTop = output.scrollHeight;
+  if ($("overlay").classList.contains("open")) {
+    $("fullOutput").textContent = out.textContent;
+  }
+}
 
-  $("fullOutput").textContent = output.textContent;
+function appendOutput(message, type = "output") {
+  queueOutput(message, type);
 }
 
 function clearOutput() {
+  outputQueue.length = 0;
+
+  clearTimeout(flushTimer);
+  flushTimer = null;
+
   $("output").replaceChildren();
   $("fullOutput").textContent = "";
-  outputLines = 0;
+
+  outputLineCount = 0;
+  outputCharCount = 0;
 }
 
 function finishRun() {
@@ -716,8 +796,40 @@ function finishRun() {
   }
 }
 
+function failWorker(message, generation) {
+  if (generation !== workerGeneration) return;
+
+  clearTimeout(startupTimer);
+  startupTimer = null;
+
+  fatal = true;
+  ready = false;
+  pendingCode = null;
+  busy = false;
+
+  $("run").disabled = false;
+  $("stop").disabled = true;
+
+  if (worker) {
+    worker.terminate();
+    worker = null;
+  }
+
+  workerGeneration++;
+
+  setStatus("تعذر تشغيل المحرك", "error");
+  queueOutput(message, "error");
+}
+
 function handleWorkerMessage(data, generation) {
   if (generation !== workerGeneration || !data) return;
+
+  if (
+    data.requestId !== undefined &&
+    data.requestId !== activeRequest
+  ) {
+    return;
+  }
 
   switch (data.type) {
 
@@ -730,10 +842,17 @@ function handleWorkerMessage(data, generation) {
       fatal = false;
 
       clearTimeout(startupTimer);
+      startupTimer = null;
 
-      setStatus("Python " + (data.version || "جاهز"), "ready");
+      setStatus(
+        `Python ${data.version || "جاهز"}`,
+        "ready"
+      );
 
-      appendOutput("محرك Python جاهز.", "success");
+      queueOutput(
+        `محرك Python جاهز · Pyodide ${data.pyodideVersion || ""}`,
+        "success"
+      );
 
       if (pendingCode !== null && busy) {
         const code = pendingCode;
@@ -772,8 +891,15 @@ function handleWorkerMessage(data, generation) {
 
         setStatus("فشل تحميل Python", "error");
 
-        appendOutput("فشل تهيئة محرك Python:", "error");
-        appendOutput(data.message || "خطأ غير معروف", "error");
+        appendOutput(
+          "فشل تهيئة محرك Python:",
+          "error"
+        );
+
+        appendOutput(
+          data.message || "خطأ غير معروف",
+          "error"
+        );
 
         if (data.cdn) {
           appendOutput("المصدر: " + data.cdn, "info");
@@ -804,6 +930,7 @@ function createWorker() {
   pendingCode = null;
 
   clearTimeout(startupTimer);
+  startupTimer = null;
 
   if (worker) {
     worker.terminate();
@@ -825,43 +952,24 @@ function createWorker() {
     };
 
     worker.onerror = event => {
-      if (generation !== workerGeneration) return;
-
-      fatal = true;
-      ready = false;
-
-      finishRun();
-
-      setStatus("تعذر تشغيل المحرك", "error");
-
-      appendOutput(
-        "خطأ في Worker: " +
-        (event.message || "تعذر تحميل python-worker.js"),
-        "error"
-      );
-
-      if (event.filename) {
-        appendOutput(
-          event.filename + ":" + (event.lineno || 0),
-          "info"
-        );
-      }
-
       event.preventDefault?.();
+
+      failWorker(
+        "خطأ في Worker: " +
+        (event.message || "تعذر تحميل python-worker.js") +
+        (
+          event.filename
+            ? ` (${event.filename}:${event.lineno || 0})`
+            : ""
+        ),
+        generation
+      );
     };
 
     worker.onmessageerror = () => {
-      if (generation !== workerGeneration) return;
-
-      fatal = true;
-
-      finishRun();
-
-      setStatus("خطأ اتصال بالمحرك", "error");
-
-      appendOutput(
+      failWorker(
         "تعذر قراءة رسالة من محرك Python.",
-        "error"
+        generation
       );
     };
 
@@ -870,30 +978,17 @@ function createWorker() {
     worker.postMessage({ type: "init" });
 
     startupTimer = setTimeout(() => {
-      if (generation !== workerGeneration || ready) return;
-
-      fatal = true;
-      pendingCode = null;
-
-      finishRun();
-
-      setStatus("تأخر تحميل Python", "error");
-
-      appendOutput(
-        "لم يكتمل تحميل المحرك خلال 150 ثانية. تحقق من الاتصال ووجود python-worker.js بجانب index.html.",
-        "error"
+      failWorker(
+        "انتهت مهلة تحميل Python (150 ثانية). تحقق من الاتصال ووجود python-worker.js بجانب index.html.",
+        generation
       );
-
     }, 150000);
 
   } catch (error) {
-    fatal = true;
-
-    finishRun();
-
-    setStatus("تعذر إنشاء المحرك", "error");
-
-    appendOutput(error.message || String(error), "error");
+    failWorker(
+      error.message || String(error),
+      generation
+    );
   }
 }
 
@@ -942,7 +1037,10 @@ function runCode() {
   if (!ready) {
     pendingCode = code;
 
-    setStatus("بانتظار اكتمال تحميل Python...", "busy");
+    setStatus(
+      "بانتظار اكتمال تحميل Python...",
+      "busy"
+    );
 
     appendOutput(
       "سيبدأ التنفيذ تلقائياً بعد تجهيز المحرك.",
@@ -960,11 +1058,16 @@ function stopCode() {
 
   pendingCode = null;
 
-  appendOutput("تم إيقاف التنفيذ.", "info");
+  appendOutput(
+    "تم إيقاف التنفيذ وإعادة إنشاء بيئة Python.",
+    "info"
+  );
 
-  finishRun();
+  busy = false;
 
-  // إنهاء Worker يوقف حتى الحلقات اللانهائية
+  $("run").disabled = false;
+  $("stop").disabled = true;
+
   createWorker();
 }
 
@@ -975,7 +1078,10 @@ function restartEngine() {
   $("run").disabled = false;
   $("stop").disabled = true;
 
-  appendOutput("إعادة تشغيل محرك Python...", "info");
+  appendOutput(
+    "إعادة تشغيل محرك Python...",
+    "info"
+  );
 
   createWorker();
 }
@@ -987,7 +1093,6 @@ function saveFile() {
   );
 
   const url = URL.createObjectURL(blob);
-
   const link = document.createElement("a");
 
   link.href = url;
@@ -1006,23 +1111,31 @@ function saveFile() {
   toast("تم حفظ الملف");
 }
 
-function utf8ToBase64(text) {
-  const bytes = new TextEncoder().encode(text);
+function utf8ToBase64(value) {
+  const bytes = new TextEncoder().encode(value);
 
   let binary = "";
-  const chunk = 0x8000;
 
-  for (let i = 0; i < bytes.length; i += chunk) {
+  for (let i = 0; i < bytes.length; i += 0x8000) {
     binary += String.fromCharCode(
-      ...bytes.subarray(i, i + chunk)
+      ...bytes.subarray(i, i + 0x8000)
     );
   }
 
   return btoa(binary);
 }
 
-function base64ToUtf8(text) {
-  const binary = atob(text.replace(/\s+/g, ""));
+function base64ToUtf8(value) {
+  const clean = value.replace(/\s+/g, "");
+
+  if (
+    !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(clean) ||
+    clean.length % 4 !== 0
+  ) {
+    throw new Error("صيغة Base64 غير صحيحة");
+  }
+
+  const binary = atob(clean);
 
   const bytes = Uint8Array.from(
     binary,
@@ -1035,25 +1148,34 @@ function base64ToUtf8(text) {
 }
 
 function toggleBase64() {
-  const current = getCode().trim();
+  const current = getCode();
 
-  if (!current) {
+  if (!current.trim()) {
     toast("المحرر فارغ");
     return;
   }
 
-  try {
-    const looksBase64 =
-      /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/
-      .test(current) && current.length >= 8;
+  const action = prompt(
+    "اختر العملية:\n" +
+    "1 = تشفير النص إلى Base64\n" +
+    "2 = فك تشفير Base64\n\n" +
+    "اكتب 1 أو 2:",
+    "1"
+  );
 
-    if (looksBase64) {
+  if (action === null) return;
+
+  try {
+    if (action.trim() === "1") {
+      setCode(utf8ToBase64(current));
+      toast("تم التشفير إلى Base64");
+
+    } else if (action.trim() === "2") {
       setCode(base64ToUtf8(current));
       toast("تم فك Base64");
 
     } else {
-      setCode(utf8ToBase64(getCode()));
-      toast("تم تحويل النص إلى Base64");
+      toast("اختيار غير صحيح");
     }
 
   } catch (error) {
@@ -1083,7 +1205,25 @@ function closeTerminal() {
   $("overlay").setAttribute("aria-hidden", "true");
 }
 
-// File controls
+function changeFont(amount) {
+  fontSize = Math.max(
+    10,
+    Math.min(25, fontSize + amount)
+  );
+
+  if (editor) {
+    editor.getWrapperElement().style.fontSize =
+      fontSize + "px";
+
+    editor.refresh();
+
+  } else {
+    $("fallback").style.fontSize =
+      fontSize + "px";
+  }
+}
+
+// فتح الملفات
 
 $("open").addEventListener("click", () => {
   $("file").click();
@@ -1102,28 +1242,29 @@ $("file").addEventListener("change", async event => {
 
   } catch (error) {
     toast("تعذر فتح الملف: " + error.message);
-  }
 
-  event.target.value = "";
+  } finally {
+    event.target.value = "";
+  }
 });
 
-$("save").addEventListener("click", saveFile);
+// الأزرار الرئيسية
 
+$("save").addEventListener("click", saveFile);
 $("run").addEventListener("click", runCode);
 $("stop").addEventListener("click", stopCode);
-
 $("base64").addEventListener("click", toggleBase64);
 
-// Menu
+// القائمة
 
 $("menuToggle").addEventListener("click", event => {
   event.stopPropagation();
 
-  const open = $("menu").classList.toggle("open");
+  const opened = $("menu").classList.toggle("open");
 
   $("menuToggle").setAttribute(
     "aria-expanded",
-    String(open)
+    String(opened)
   );
 });
 
@@ -1163,7 +1304,7 @@ $("copy").addEventListener("click", async () => {
     toast("تم النسخ");
 
   } catch (_) {
-    toast("تعذر النسخ؛ اسمح للمتصفح بالوصول إلى الحافظة");
+    toast("تعذر النسخ؛ تحقق من صلاحية الحافظة");
   }
 
   closeMenu();
@@ -1179,10 +1320,12 @@ $("paste").addEventListener("click", async () => {
     } else {
       const field = $("fallback");
 
-      const start = field.selectionStart;
-      const end = field.selectionEnd;
-
-      field.setRangeText(value, start, end, "end");
+      field.setRangeText(
+        value,
+        field.selectionStart,
+        field.selectionEnd,
+        "end"
+      );
 
       field.dispatchEvent(new Event("input"));
     }
@@ -1190,7 +1333,7 @@ $("paste").addEventListener("click", async () => {
     toast("تم اللصق");
 
   } catch (_) {
-    toast("تعذر اللصق؛ اسمح للمتصفح بالوصول إلى الحافظة");
+    toast("تعذر اللصق؛ تحقق من صلاحية الحافظة");
   }
 
   closeMenu();
@@ -1198,30 +1341,17 @@ $("paste").addEventListener("click", async () => {
 
 $("undo").addEventListener("click", () => {
   if (editor) editor.undo();
+  else document.execCommand("undo");
+
   closeMenu();
 });
 
 $("redo").addEventListener("click", () => {
   if (editor) editor.redo();
+  else document.execCommand("redo");
+
   closeMenu();
 });
-
-function changeFont(amount) {
-  fontSize = Math.max(
-    10,
-    Math.min(25, fontSize + amount)
-  );
-
-  if (editor) {
-    editor.getWrapperElement().style.fontSize =
-      fontSize + "px";
-
-    editor.refresh();
-
-  } else {
-    $("fallback").style.fontSize = fontSize + "px";
-  }
-}
 
 $("zoomIn").addEventListener("click", () => {
   changeFont(1);
@@ -1270,13 +1400,14 @@ document.addEventListener("keydown", event => {
 window.addEventListener("beforeunload", () => {
   clearTimeout(startupTimer);
   clearTimeout(saveTimer);
+  clearTimeout(flushTimer);
 
   if (worker) {
     worker.terminate();
   }
 });
 
-// Start
+// تشغيل التطبيق
 
 initializeEditor();
 createWorker();
