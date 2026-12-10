@@ -3,809 +3,512 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080808">
 <title>NOX Python Studio</title>
 
-<link rel="stylesheet"
- href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
-<link rel="stylesheet"
- href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/3024-night.min.css">
-<link rel="stylesheet"
- href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/3024-night.min.css">
 
 <style>
 :root {
-  --bg:#080808;
-  --panel:#101010;
-  --panel2:#151515;
-  --border:#252525;
-  --text:#ededed;
-  --muted:#858585;
-  --red:#e53939;
-  --green:#50d890;
-  --yellow:#e8bd54;
-  --font:Courier New,monospace;
+  color-scheme:dark;
+  --bg:#080808;--panel:#101010;--panel2:#151515;
+  --line:#292929;--text:#eee;--muted:#888;
+  --red:#df3434;--green:#53d69a;--yellow:#e8bd54;
+  font-family:"Courier New",monospace;
 }
-* {box-sizing:border-box}
-body {
-  margin:0;background:var(--bg);color:var(--text);
-  font-family:var(--font);min-height:100vh;
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);min-height:100vh}
+button,input{font:inherit}
+button{
+  background:#171717;color:#eee;border:1px solid var(--line);
+  border-radius:5px;padding:9px 12px;cursor:pointer;
 }
-button,input {font-family:inherit}
-button {
-  border:1px solid var(--border);background:#151515;
-  color:var(--text);padding:9px 12px;border-radius:5px;
-  cursor:pointer;font-size:13px;transition:.15s;
+button:hover{background:#252525}
+button:disabled{opacity:.45;cursor:not-allowed}
+.primary{background:var(--red);border-color:var(--red)}
+.primary:hover{background:#bd2929}
+.danger{color:#ff7777}
+header{
+  height:56px;display:flex;align-items:center;justify-content:space-between;
+  padding:0 14px;background:#0d0d0d;border-bottom:1px solid var(--line);
+  position:sticky;top:0;z-index:5
 }
-button:hover {background:#242424;border-color:#444}
-button:disabled {opacity:.45;cursor:not-allowed}
-button.primary {background:var(--red);border-color:var(--red);color:white}
-button.primary:hover {background:#c92d2d}
-button.danger {color:#ff7777}
-header {
-  height:55px;display:flex;align-items:center;justify-content:space-between;
-  padding:0 15px;border-bottom:1px solid var(--border);
-  background:#0b0b0b;position:sticky;top:0;z-index:10;
+.logo{font-size:19px;font-weight:bold;letter-spacing:2px}
+.logo span{color:var(--red)}
+.status{font-size:11px;color:var(--muted)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#777;margin-left:6px}
+.dot.ready{background:var(--green)}
+.dot.busy{background:var(--yellow)}
+.dot.error{background:var(--red)}
+main{max-width:1150px;margin:auto;padding:13px}
+.toolbar{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.spacer{flex:1}
+.workspace,.terminal{border:1px solid var(--line);border-radius:7px;overflow:hidden;background:#0c0c0c}
+.editor-head,.terminal-head{
+  background:#111;padding:10px 12px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#aaa
 }
-.logo {font-size:20px;font-weight:bold;letter-spacing:3px}
-.logo span {color:var(--red)}
-.header-right {display:flex;align-items:center;gap:9px}
-.status {font-size:11px;color:var(--muted)}
-.dot {
-  display:inline-block;width:7px;height:7px;border-radius:50%;
-  background:#777;margin-left:5px;
+.CodeMirror{
+  height:58vh;min-height:300px;max-height:680px;
+  font:14px/1.6 "Courier New",monospace;direction:ltr;text-align:left;
 }
-.dot.ready {background:var(--green)}
-.dot.busy {background:var(--yellow)}
-.dot.error {background:var(--red)}
-main {max-width:1200px;margin:auto;padding:14px}
-.toolbar {
-  display:flex;align-items:center;gap:7px;flex-wrap:wrap;
-  margin-bottom:12px;
+.CodeMirror-gutters{background:#101010;border-color:#292929}
+#fallback{
+  display:none;width:100%;height:58vh;min-height:300px;
+  resize:vertical;background:#0b0b0b;color:#eee;border:0;outline:0;
+  padding:14px;font:14px/1.6 "Courier New",monospace;direction:ltr;text-align:left
 }
-.toolbar .spacer {flex:1}
-select {
-  background:#151515;color:white;border:1px solid var(--border);
-  border-radius:5px;padding:8px;font-family:var(--font);
+.terminal{margin-top:13px}
+.terminal-body{
+  min-height:125px;max-height:270px;overflow:auto;padding:12px;
+  direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;
+  font:13px/1.65 "Courier New",monospace
 }
-.workspace {
-  border:1px solid var(--border);border-radius:7px;
-  overflow:hidden;background:#0d0d0d;
+.output{color:#eee}.error{color:#ff7777}.info{color:#999}.success{color:var(--green)}
+.menu-wrap{position:relative}
+.menu{
+  display:none;position:absolute;top:42px;left:0;width:205px;z-index:20;
+  padding:6px;background:#171717;border:1px solid #333;border-radius:7px;
+  box-shadow:0 12px 35px #000
 }
-.editor-head {
-  height:38px;padding:0 12px;display:flex;align-items:center;
-  justify-content:space-between;background:#111;
-  border-bottom:1px solid var(--border);font-size:12px;color:var(--muted);
+.menu.open{display:block}
+.menu button{display:block;width:100%;text-align:right;border:0;background:transparent;padding:10px;font-size:12px}
+.menu button:hover{background:#292929}
+.menu hr{border:0;border-top:1px solid #333}
+.overlay{display:none;position:fixed;inset:0;z-index:30;background:#050505;flex-direction:column}
+.overlay.open{display:flex}
+.overlay-head{display:flex;justify-content:space-between;align-items:center;padding:12px;background:#111}
+.overlay .terminal-body{max-height:none;flex:1}
+.toast{
+  position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
+  background:#222;border:1px solid #444;padding:10px 15px;border-radius:5px;
+  font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:50
 }
-.editor-wrap {position:relative;min-height:350px}
-.CodeMirror {
-  height: min(65vh,650px);min-height:350px;
-  font-family:var(--font);font-size:14px;line-height:1.6;
-  direction:ltr;text-align:left;
-}
-.CodeMirror-gutters {background:#101010;border-color:#282828}
-.CodeMirror-linenumber {color:#666}
-.CodeMirror-cursor {border-left:2px solid #eee}
-.CodeMirror-selected {background:#393939!important}
-#fallbackEditor {
-  width:100%;height:450px;resize:vertical;background:#0c0c0c;
-  color:#eee;border:0;outline:0;padding:15px;
-  font:14px/1.6 var(--font);direction:ltr;text-align:left;
-  display:none;
-}
-.terminal {
-  margin-top:13px;border:1px solid var(--border);
-  border-radius:7px;overflow:hidden;background:#050505;
-}
-.terminal-head {
-  display:flex;align-items:center;justify-content:space-between;
-  padding:10px 12px;background:#111;border-bottom:1px solid var(--border);
-}
-.terminal-title {font-size:12px;color:#ccc}
-.terminal-actions {display:flex;gap:6px}
-.terminal-body {
-  min-height:130px;max-height:330px;overflow:auto;
-  padding:13px;direction:ltr;text-align:left;
-  font:13px/1.65 var(--font);white-space:pre-wrap;
-  overflow-wrap:anywhere;color:#ddd;
-}
-.line-error {color:#ff7373}
-.line-info {color:#999}
-.line-success {color:var(--green)}
-.line-output {color:#eee}
-.terminal-input {
-  display:flex;gap:7px;padding:9px;border-top:1px solid #222;
-}
-.terminal-input input {
-  flex:1;min-width:0;background:#111;color:white;
-  border:1px solid #333;border-radius:4px;padding:9px;
-  outline:none;
-}
-.terminal-input button {white-space:nowrap}
-.menu-wrap {position:relative}
-.menu {
-  display:none;position:absolute;top:43px;left:0;width:205px;
-  background:#151515;border:1px solid #333;border-radius:7px;
-  padding:6px;z-index:30;box-shadow:0 10px 30px #000;
-}
-.menu.open {display:block}
-.menu button {
-  display:block;width:100%;text-align:right;border:0;
-  background:transparent;padding:10px;font-size:12px;
-}
-.menu button:hover {background:#292929}
-.menu hr {border:0;border-top:1px solid #333;margin:5px}
-.overlay {
-  display:none;position:fixed;inset:0;background:#000;
-  z-index:50;flex-direction:column;
-}
-.overlay.show {display:flex}
-.overlay-head {
-  display:flex;align-items:center;justify-content:space-between;
-  padding:12px;background:#101010;border-bottom:1px solid #333;
-}
-.overlay .terminal-body {flex:1;max-height:none}
-.toast {
-  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
-  background:#222;border:1px solid #444;color:#fff;
-  padding:10px 15px;border-radius:5px;font-size:12px;
-  opacity:0;pointer-events:none;transition:.2s;z-index:100;
-}
-.toast.show {opacity:1}
-.footer {
-  padding:15px 3px;text-align:center;color:#555;font-size:10px;
-}
-@media(max-width:600px) {
-  main {padding:9px}
-  header {padding:0 10px}
-  .logo {font-size:17px}
-  .status {font-size:10px}
-  .toolbar button {padding:9px;font-size:11px}
-  .CodeMirror {font-size:13px;min-height:300px;height:55vh}
-  .editor-wrap {min-height:300px}
+.toast.show{opacity:1}
+.footer{text-align:center;padding:17px;color:#555;font-size:10px}
+@media(max-width:600px){
+  main{padding:9px}
+  button{padding:9px;font-size:11px}
+  .CodeMirror,#fallback{height:54vh;font-size:13px}
+  .logo{font-size:16px}
 }
 </style>
 </head>
-
 <body>
 
 <header>
   <div class="logo">NOX <span>PYTHON</span></div>
-  <div class="header-right">
-    <div class="status"><i class="dot" id="statusDot"></i><span id="statusText">غير جاهز</span></div>
-    <button id="menuButton" title="القائمة">⋮</button>
-  </div>
+  <div class="status"><i class="dot busy" id="dot"></i><span id="status">بدء المحرك...</span></div>
 </header>
 
 <main>
   <div class="toolbar">
-    <button id="openButton">فتح ملف</button>
-    <button id="saveButton">حفظ</button>
-    <button id="base64Button">Base64</button>
+    <button id="open">فتح</button>
+    <button id="save">حفظ</button>
+    <button id="base64">Base64</button>
     <span class="spacer"></span>
-    <button id="stopButton" class="danger" disabled>إيقاف</button>
-    <button id="runButton" class="primary">▶ تشغيل</button>
-  </div>
-
-  <div class="workspace">
-    <div class="editor-head">
-      <span>main.py</span>
-      <span id="editorInfo">Python · 0 أسطر</span>
-    </div>
-    <div class="editor-wrap">
-      <textarea id="editor"></textarea>
-      <textarea id="fallbackEditor" spellcheck="false"></textarea>
-    </div>
-  </div>
-
-  <div class="menu-wrap">
-    <div class="menu" id="menu">
-      <button id="clearButton">مسح المحرر</button>
-      <button id="selectAllButton">تحديد الكل</button>
-      <button id="copyButton">نسخ الكل</button>
-      <button id="cutButton">قص الكل</button>
-      <button id="pasteButton">لصق</button>
-      <hr>
-      <button id="undoButton">تراجع</button>
-      <button id="redoButton">إعادة</button>
-      <hr>
-      <button id="zoomInButton">تكبير الخط +</button>
-      <button id="zoomOutButton">تصغير الخط −</button>
-      <button id="resetButton">إعادة تعيين المحرر</button>
-      <hr>
-      <button id="clearOutputButton">مسح النتائج</button>
-      <button id="fullscreenButton">عرض النتائج بالكامل</button>
-    </div>
-  </div>
-
-  <section class="terminal" id="terminal">
-    <div class="terminal-head">
-      <span class="terminal-title">TERMINAL / OUTPUT</span>
-      <div class="terminal-actions">
-        <button id="terminalClear">مسح</button>
-        <button id="terminalFull">⛶</button>
+    <button id="stop" class="danger" disabled>إيقاف</button>
+    <button id="run" class="primary">▶ تشغيل</button>
+    <div class="menu-wrap">
+      <button id="menuToggle">⋮</button>
+      <div class="menu" id="menu">
+        <button id="clear">مسح الكود</button>
+        <button id="selectAll">تحديد الكل</button>
+        <button id="copy">نسخ الكل</button>
+        <button id="paste">لصق</button>
+        <hr>
+        <button id="undo">تراجع</button>
+        <button id="redo">إعادة</button>
+        <button id="zoomIn">تكبير الخط</button>
+        <button id="zoomOut">تصغير الخط</button>
+        <hr>
+        <button id="clearOutput">مسح النتائج</button>
+        <button id="full">تكبير Terminal</button>
+        <button id="reset">استعادة المثال</button>
       </div>
     </div>
-    <div class="terminal-body" id="output">
-      <span class="line-info">NOX Python Studio جاهز.</span>
-      <br>
-      <span class="line-info">اضغط تشغيل لتنفيذ كود Python.</span>
+  </div>
+
+  <section class="workspace">
+    <div class="editor-head">
+      <span>main.py</span>
+      <span id="lineInfo">Python</span>
     </div>
+    <textarea id="editor"></textarea>
+    <textarea id="fallback" spellcheck="false"></textarea>
   </section>
 
-  <div class="footer">NOX PYTHON STUDIO · BROWSER PYTHON ENGINE</div>
+  <section class="terminal">
+    <div class="terminal-head">
+      <span>TERMINAL / OUTPUT</span>
+      <button id="terminalFull">⛶</button>
+    </div>
+    <div class="terminal-body" id="output"><div class="info">NOX Python Studio</div><div class="info">جاري تجهيز محرك Python...</div></div>
+  </section>
+
+  <div class="footer">NOX PYTHON STUDIO</div>
 </main>
 
-<div class="overlay" id="outputOverlay">
+<div class="overlay" id="overlay">
   <div class="overlay-head">
     <span>TERMINAL</span>
-    <button id="closeOverlay">إغلاق ✕</button>
+    <button id="closeFull">إغلاق ✕</button>
   </div>
   <div class="terminal-body" id="fullOutput"></div>
 </div>
 
 <div class="toast" id="toast"></div>
-<input type="file" id="fileInput" accept=".py,.txt,.pyw" hidden>
+<input type="file" id="file" accept=".py,.pyw,.txt" hidden>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
-
 <script>
 "use strict";
 
-/* -------------------- EDITOR -------------------- */
-
 const $ = id => document.getElementById(id);
-
-const initialCode = `# Welcome to NOX Python Studio
+const sample = `# Welcome to NOX Python Studio
 
 print("Hello from NOX!")
 
-name = "Python"
-print("Running:", name)
+for number in range(5):
+    print("Number:", number)
 
-for i in range(5):
-    print("Number:", i)
+print("Python is ready!")
 `;
 
-let editor = null;
-let fallback = false;
+let cm = null;
 let fontSize = 14;
-
-const editorElement = $("editor");
-const fallbackElement = $("fallbackEditor");
-
-if (window.CodeMirror) {
-  try {
-    editor = CodeMirror.fromTextArea(editorElement, {
-      mode: "python",
-      theme: "3024-night",
-      lineNumbers: true,
-      indentUnit: 4,
-      tabSize: 4,
-      indentWithTabs: false,
-      autoCloseBrackets: true,
-      matchBrackets: true,
-      lineWrapping: false,
-      viewportMargin: 30,
-      extraKeys: {
-        "Tab": cm => cm.replaceSelection("    "),
-        "Ctrl-S": saveFile,
-        "Cmd-S": saveFile,
-        "Ctrl-Enter": runCode
-      }
-    });
-    editor.setValue(initialCode);
-  } catch (e) {
-    enableFallback();
-  }
-} else {
-  enableFallback();
-}
-
-function enableFallback() {
-  fallback = true;
-  editorElement.style.display = "none";
-  fallbackElement.style.display = "block";
-  fallbackElement.value = initialCode;
-  notify("تعذر تحميل المحرر المتقدم. تم تشغيل المحرر الأساسي.");
-}
-
-function getCode() {
-  return editor && !fallback ? editor.getValue() : fallbackElement.value;
-}
-
-function setCode(value) {
-  if (editor && !fallback) {
-    editor.setValue(value);
-  } else {
-    fallbackElement.value = value;
-  }
-  updateEditorInfo();
-}
-
-function updateEditorInfo() {
-  const code = getCode();
-  const lines = code.length ? code.split("\n").length : 0;
-  $("editorInfo").textContent = `Python · ${lines} أسطر`;
-}
-
-if (editor) editor.on("change", updateEditorInfo);
-fallbackElement.addEventListener("input", updateEditorInfo);
-updateEditorInfo();
-
-/* -------------------- TERMINAL -------------------- */
-
-function writeOutput(message, type = "output") {
-  const line = document.createElement("div");
-  line.className = "line-" + type;
-  line.textContent = String(message);
-  $("output").appendChild(line);
-  $("output").scrollTop = $("output").scrollHeight;
-  $("fullOutput").scrollTop = $("fullOutput").scrollHeight;
-}
-
-function clearOutput() {
-  $("output").textContent = "";
-  $("fullOutput").textContent = "";
-}
-
-function notify(message) {
-  const toast = $("toast");
-  toast.textContent = message;
-  toast.classList.add("show");
-  clearTimeout(notify.timer);
-  notify.timer = setTimeout(() => toast.classList.remove("show"), 2400);
-}
-
-function setStatus(text, state = "") {
-  $("statusText").textContent = text;
-  $("statusDot").className = "dot " + state;
-}
-
-/* -------------------- PYTHON WORKER -------------------- */
-
-const PYODIDE_VERSION = "0.27.7";
-const PYODIDE_URL =
-  `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
-
-const workerSource = `
-let pyodide = null;
-let loading = false;
-let queue = [];
-
-function send(type, data = {}) {
-  self.postMessage({ type, ...data });
-}
-
-async function initialize() {
-  if (pyodide) return pyodide;
-  if (loading) {
-    return new Promise((resolve, reject) => queue.push({resolve,reject}));
-  }
-
-  loading = true;
-
-  try {
-    importScripts("${PYODIDE_URL}pyodide.js");
-
-    pyodide = await loadPyodide({
-      indexURL: "${PYODIDE_URL}",
-      stdout: text => send("stdout", {text}),
-      stderr: text => send("stderr", {text})
-    });
-
-    loading = false;
-    send("ready");
-
-    queue.forEach(item => item.resolve(pyodide));
-    queue = [];
-    return pyodide;
-  } catch (error) {
-    loading = false;
-    queue.forEach(item => item.reject(error));
-    queue = [];
-    throw error;
-  }
-}
-
-self.onmessage = async event => {
-  const data = event.data || {};
-
-  if (data.type === "init") {
-    try {
-      await initialize();
-    } catch (error) {
-      send("error", {message: error.message || String(error)});
-    }
-    return;
-  }
-
-  if (data.type === "run") {
-    try {
-      const engine = await initialize();
-      send("loading", {message:"جاري تجهيز المكتبات..."});
-
-      await engine.loadPackagesFromImports(data.code);
-
-      send("executing");
-
-      await engine.runPythonAsync(data.code);
-
-      send("finished");
-    } catch (error) {
-      send("error", {message: error.message || String(error)});
-    }
-  }
-};
-`;
-
 let worker = null;
-let workerURL = null;
-let workerReady = false;
-let workerBusy = false;
-let workerGeneration = 0;
+let ready = false;
+let busy = false;
+let failed = false;
+let pendingCode = null;
+let generation = 0;
 let startupTimer = null;
+let runTimer = null;
+let workerURL = null;
 
-function createWorker() {
-  if (worker) {
-    try { worker.terminate(); } catch (_) {}
-  }
-
-  if (workerURL) {
-    URL.revokeObjectURL(workerURL);
-    workerURL = null;
-  }
-
-  workerReady = false;
-  workerBusy = false;
-  workerGeneration++;
-
-  const generation = workerGeneration;
-
-  try {
-    const blob = new Blob([workerSource], {type:"text/javascript"});
-    workerURL = URL.createObjectURL(blob);
-    worker = new Worker(workerURL);
-
-    worker.onmessage = event => {
-      if (generation !== workerGeneration) return;
-      handleWorkerMessage(event.data || {});
-    };
-
-    worker.onerror = event => {
-      if (generation !== workerGeneration) return;
-      finishExecution();
-      setStatus("خطأ في المحرك", "error");
-      writeOutput(
-        "Worker Error: " + (event.message || "تعذر تشغيل محرك Python"),
-        "error"
-      );
-    };
-
-    worker.onmessageerror = () => {
-      if (generation !== workerGeneration) return;
-      finishExecution();
-      writeOutput("تعذر قراءة رسالة من محرك Python.", "error");
-    };
-
-    setStatus("جاري تحميل Python...", "busy");
-    worker.postMessage({type:"init"});
-
-    clearTimeout(startupTimer);
-    startupTimer = setTimeout(() => {
-      if (!workerReady && generation === workerGeneration) {
-        setStatus("تعذر التحميل", "error");
-        writeOutput(
-          "انتهت مهلة تحميل Python. تحقق من اتصال الإنترنت أو جرّب تحديث الصفحة.",
-          "error"
-        );
-      }
-    }, 60000);
-
-  } catch (error) {
-    setStatus("فشل المحرك", "error");
-    writeOutput("Worker setup error: " + error.message, "error");
-  }
+function toast(message){
+  const el=$("toast");
+  el.textContent=message;
+  el.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer=setTimeout(()=>el.classList.remove("show"),2400);
 }
 
-function handleWorkerMessage(data) {
-  switch (data.type) {
+function status(message,state=""){
+  $("status").textContent=message;
+  $("dot").className="dot "+state;
+}
+
+function getCode(){
+  return cm ? cm.getValue() : $("fallback").value;
+}
+
+function setCode(value){
+  if(cm) cm.setValue(value);
+  else $("fallback").value=value;
+  updateLines();
+}
+
+function updateLines(){
+  const count=getCode().split("\n").length;
+  $("lineInfo").textContent=`Python · ${count} أسطر`;
+}
+
+try{
+  if(!window.CodeMirror) throw new Error("CodeMirror unavailable");
+  cm=CodeMirror.fromTextArea($("editor"),{
+    mode:"python",theme:"3024-night",lineNumbers:true,
+    indentUnit:4,tabSize:4,indentWithTabs:false,
+    autoCloseBrackets:true,lineWrapping:false,
+    viewportMargin:25,
+    extraKeys:{
+      "Tab": editor=>editor.replaceSelection("    "),
+      "Ctrl-Enter":()=>runCode(),
+      "Cmd-Enter":()=>runCode(),
+      "Ctrl-S":()=>saveFile(),
+      "Cmd-S":()=>saveFile()
+    }
+  });
+  cm.setValue(sample);
+  cm.on("change",updateLines);
+}catch(error){
+  $("editor").style.display="none";
+  $("fallback").style.display="block";
+  $("fallback").value=sample;
+  $("fallback").addEventListener("input",updateLines);
+  write("المحرر المتقدم غير متاح، تم تفعيل المحرر الأساسي.","info");
+}
+updateLines();
+
+function write(message,type="output"){
+  const line=document.createElement("div");
+  line.className=type;
+  line.textContent=String(message);
+  $("output").appendChild(line);
+  $("output").scrollTop=$("output").scrollHeight;
+  $("fullOutput").textContent=$("output").textContent;
+}
+
+function clearOutput(){
+  $("output").textContent="";
+  $("fullOutput").textContent="";
+}
+
+function finish(){
+  busy=false;
+  $("run").disabled=false;
+  $("stop").disabled=true;
+  clearTimeout(runTimer);
+  if(ready) status("Python جاهز","ready");
+}
+
+function workerMessage(data,gen){
+  if(gen!==generation) return;
+
+  switch(data.type){
+    case "progress":
+      status(data.message||"تحميل Python...","busy");
+      break;
+
     case "ready":
-      workerReady = true;
+      ready=true;
+      failed=false;
       clearTimeout(startupTimer);
-      setStatus("Python جاهز", "ready");
+      status("Python جاهز","ready");
+      write("محرك Python جاهز.","success");
+      if(pendingCode!==null){
+        const code=pendingCode;
+        pendingCode=null;
+        execute(code);
+      }
       break;
 
     case "stdout":
-      writeOutput(data.text ?? "", "output");
+      write(data.text??"","output");
       break;
 
     case "stderr":
-      writeOutput(data.text ?? "", "error");
+      write(data.text??"","error");
       break;
 
-    case "loading":
-      setStatus("تحميل المكتبات...", "busy");
-      writeOutput(data.message, "info");
-      break;
-
-    case "executing":
-      setStatus("يتم التنفيذ...", "busy");
+    case "running":
+      status("يتم التنفيذ...","busy");
       break;
 
     case "finished":
-      finishExecution();
-      writeOutput("تم انتهاء التنفيذ.", "success");
+      finish();
+      write("انتهى التنفيذ.","success");
       break;
 
     case "error":
-      finishExecution();
-      setStatus("حدث خطأ", "error");
-      writeOutput(data.message || "خطأ غير معروف", "error");
+      pendingCode=null;
+      failed=true;
+      finish();
+      status("خطأ في Python","error");
+      write(data.message||"حدث خطأ غير معروف.","error");
       break;
   }
 }
 
-function finishExecution() {
-  workerBusy = false;
-  $("runButton").disabled = false;
-  $("stopButton").disabled = true;
-  if (workerReady) setStatus("Python جاهز", "ready");
+function createWorker(){
+  generation++;
+  const gen=generation;
+  ready=false;
+  failed=false;
+  pendingCode=null;
+  clearTimeout(startupTimer);
+
+  if(worker){
+    worker.terminate();
+    worker=null;
+  }
+  if(workerURL){
+    URL.revokeObjectURL(workerURL);
+    workerURL=null;
+  }
+
+  try{
+    worker=new Worker("python-worker.js");
+    worker.onmessage=e=>workerMessage(e.data||{},gen);
+    worker.onerror=e=>{
+      if(gen!==generation)return;
+      failed=true;
+      finish();
+      status("فشل المحرك","error");
+      write("Worker: "+(e.message||"تعذر تشغيل ملف المحرك."),"error");
+    };
+    worker.onmessageerror=()=>{
+      if(gen!==generation)return;
+      failed=true;
+      finish();
+      status("خطأ اتصال","error");
+      write("تعذر استقبال رسالة من محرك Python.","error");
+    };
+
+    status("تحميل محرك Python...","busy");
+    worker.postMessage({type:"init"});
+
+    startupTimer=setTimeout(()=>{
+      if(gen!==generation||ready)return;
+      failed=true;
+      pendingCode=null;
+      finish();
+      status("انتهت مهلة التحميل","error");
+      write("لم يكتمل تحميل Python خلال 90 ثانية. تحقق من الاتصال وملف python-worker.js ثم أعد المحاولة.","error");
+    },90000);
+  }catch(error){
+    failed=true;
+    status("تعذر إنشاء المحرك","error");
+    write(error.message,"error");
+  }
 }
 
-function runCode() {
-  const code = getCode();
-
-  if (!code.trim()) {
-    notify("المحرر فارغ");
+function execute(code){
+  if(!worker||!ready){
+    pendingCode=code;
     return;
   }
+  worker.postMessage({type:"run",code});
+  clearTimeout(runTimer);
+  runTimer=setTimeout(()=>{
+    if(busy){
+      write("تجاوز التنفيذ الحد الزمني المحدد. يمكنك إيقافه.","error");
+    }
+  },120000);
+}
 
-  if (workerBusy) {
-    notify("هناك عملية قيد التنفيذ");
-    return;
-  }
+function runCode(){
+  const code=getCode();
+  if(!code.trim()){toast("المحرر فارغ");return;}
+  if(busy){toast("هناك كود يعمل حالياً");return;}
 
   clearOutput();
-  writeOutput("بدء تشغيل البرنامج...", "info");
+  busy=true;
+  $("run").disabled=true;
+  $("stop").disabled=false;
 
-  if (!workerReady) {
-    writeOutput("انتظر تحميل محرك Python...", "info");
-    notify("محرك Python لم يجهز بعد");
+  if(failed){
+    finish();
+    write("المحرك متوقف بسبب خطأ سابق. أعد تحميل الصفحة.","error");
     return;
   }
 
-  workerBusy = true;
-  $("runButton").disabled = true;
-  $("stopButton").disabled = false;
-  setStatus("يتم التنفيذ...", "busy");
-
-  worker.postMessage({type:"run", code});
+  if(!ready){
+    pendingCode=code;
+    status("بانتظار Python...","busy");
+    write("سيبدأ التنفيذ تلقائياً بعد تحميل المحرك.","info");
+    return;
+  }
+  execute(code);
 }
 
-function stopExecution() {
-  if (!workerBusy) return;
-
-  writeOutput("تم إيقاف التنفيذ وإعادة تشغيل المحرك.", "info");
+function stopCode(){
+  if(!busy)return;
+  pendingCode=null;
+  write("تم إيقاف التنفيذ وإعادة تشغيل المحرك.","info");
+  finish();
   createWorker();
-  $("runButton").disabled = false;
-  $("stopButton").disabled = true;
-  setStatus("إعادة تشغيل المحرك...", "busy");
 }
+
+function saveFile(){
+  const blob=new Blob([getCode()],{type:"text/x-python;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download="main.py";a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+$("open").onclick=()=>$("file").click();
+$("file").onchange=async e=>{
+  const file=e.target.files[0];
+  if(!file)return;
+  try{setCode(await file.text());toast("تم فتح الملف");}
+  catch(error){toast("تعذر فتح الملف: "+error.message);}
+  e.target.value="";
+};
+$("save").onclick=saveFile;
+$("run").onclick=runCode;
+$("stop").onclick=stopCode;
+
+$("base64").onclick=()=>{
+  try{
+    const bytes=new TextEncoder().encode(getCode());
+    let binary="";
+    bytes.forEach(b=>binary+=String.fromCharCode(b));
+    setCode(btoa(binary));
+    toast("تم التحويل إلى Base64");
+  }catch(error){toast(error.message);}
+};
+
+$("menuToggle").onclick=e=>{
+  e.stopPropagation();
+  $("menu").classList.toggle("open");
+};
+document.addEventListener("click",e=>{
+  if(!$("menu").contains(e.target)&&e.target!==$("menuToggle"))
+    $("menu").classList.remove("open");
+});
+
+$("clear").onclick=()=>{
+  if(confirm("مسح كل الكود؟"))setCode("");
+};
+$("selectAll").onclick=()=>{
+  if(cm){cm.execCommand("selectAll");cm.focus();}
+  else $("fallback").select();
+};
+$("copy").onclick=async()=>{
+  try{await navigator.clipboard.writeText(getCode());toast("تم النسخ");}
+  catch(e){toast("تعذر النسخ. تحقق من صلاحية المتصفح.");}
+};
+$("paste").onclick=async()=>{
+  try{
+    const value=await navigator.clipboard.readText();
+    if(cm)cm.replaceSelection(value);
+    else{
+      const el=$("fallback"),s=el.selectionStart,e=el.selectionEnd;
+      el.value=el.value.slice(0,s)+value+el.value.slice(e);
+    }
+    updateLines();
+  }catch(e){toast("تعذر اللصق. تحقق من صلاحية المتصفح.");}
+};
+$("undo").onclick=()=>{if(cm)cm.undo();};
+$("redo").onclick=()=>{if(cm)cm.redo();};
+$("zoomIn").onclick=()=>changeFont(1);
+$("zoomOut").onclick=()=>changeFont(-1);
+function changeFont(amount){
+  fontSize=Math.max(10,Math.min(25,fontSize+amount));
+  if(cm){cm.getWrapperElement().style.fontSize=fontSize+"px";cm.refresh();}
+  else $("fallback").style.fontSize=fontSize+"px";
+}
+$("clearOutput").onclick=clearOutput;
+$("reset").onclick=()=>{
+  if(confirm("استعادة كود المثال؟"))setCode(sample);
+};
+
+function openFull(){
+  $("fullOutput").textContent=$("output").textContent;
+  $("overlay").classList.add("open");
+}
+function closeFull(){$("overlay").classList.remove("open");}
+$("full").onclick=openFull;
+$("terminalFull").onclick=openFull;
+$("closeFull").onclick=closeFull;
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape")closeFull();
+});
+
+window.addEventListener("beforeunload",()=>{
+  clearTimeout(startupTimer);
+  clearTimeout(runTimer);
+  if(worker)worker.terminate();
+});
 
 createWorker();
-
-/* -------------------- FILE OPERATIONS -------------------- */
-
-function saveFile() {
-  const blob = new Blob([getCode()], {
-    type:"text/x-python;charset=utf-8"
-  });
-
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "main.py";
-  link.click();
-
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  notify("تم حفظ الملف");
-}
-
-function openFile() {
-  $("fileInput").click();
-}
-
-$("fileInput").addEventListener("change", async event => {
-  const file = event.target.files?.[0];
-  if (!file) return;
-
-  try {
-    const code = await file.text();
-    setCode(code);
-    notify("تم فتح الملف");
-  } catch (error) {
-    notify("تعذر فتح الملف");
-  }
-
-  event.target.value = "";
-});
-
-function base64Encode() {
-  try {
-    const bytes = new TextEncoder().encode(getCode());
-    let binary = "";
-    bytes.forEach(byte => binary += String.fromCharCode(byte));
-    const encoded = btoa(binary);
-
-    setCode(`# Base64 encoded source
-${encoded}
-`);
-    notify("تم تحويل النص إلى Base64");
-  } catch (error) {
-    notify("تعذر التحويل");
-  }
-}
-
-/* -------------------- MENU -------------------- */
-
-$("menuButton").addEventListener("click", event => {
-  event.stopPropagation();
-  $("menu").classList.toggle("open");
-});
-
-document.addEventListener("click", event => {
-  if (!$("menu").contains(event.target) && event.target !== $("menuButton")) {
-    $("menu").classList.remove("open");
-  }
-});
-
-function selectAll() {
-  if (editor && !fallback) {
-    editor.execCommand("selectAll");
-    editor.focus();
-  } else {
-    fallbackElement.select();
-  }
-}
-
-async function copyAll() {
-  try {
-    await navigator.clipboard.writeText(getCode());
-    notify("تم النسخ");
-  } catch (_) {
-    selectAll();
-    notify("حدد النص ثم انسخه يدوياً");
-  }
-}
-
-async function pasteText() {
-  try {
-    const text = await navigator.clipboard.readText();
-
-    if (editor && !fallback) {
-      editor.replaceSelection(text);
-    } else {
-      const start = fallbackElement.selectionStart;
-      const end = fallbackElement.selectionEnd;
-      const value = fallbackElement.value;
-
-      fallbackElement.value =
-        value.slice(0,start) + text + value.slice(end);
-
-      fallbackElement.focus();
-    }
-
-    updateEditorInfo();
-  } catch (_) {
-    notify("المتصفح لم يسمح باللصق");
-  }
-}
-
-function clearEditor() {
-  if (!confirm("هل تريد مسح كل الكود؟")) return;
-  setCode("");
-}
-
-$("clearButton").onclick = clearEditor;
-$("selectAllButton").onclick = selectAll;
-$("copyButton").onclick = copyAll;
-
-$("cutButton").onclick = async () => {
-  await copyAll();
-  setCode("");
-};
-
-$("pasteButton").onclick = pasteText;
-
-$("undoButton").onclick = () => {
-  if (editor && !fallback) editor.undo();
-  else fallbackElement.focus();
-};
-
-$("redoButton").onclick = () => {
-  if (editor && !fallback) editor.redo();
-  else fallbackElement.focus();
-};
-
-function changeFontSize(amount) {
-  fontSize = Math.max(10, Math.min(25, fontSize + amount));
-
-  if (editor && !fallback) {
-    editor.getWrapperElement().style.fontSize = fontSize + "px";
-    editor.refresh();
-  } else {
-    fallbackElement.style.fontSize = fontSize + "px";
-  }
-}
-
-$("zoomInButton").onclick = () => changeFontSize(1);
-$("zoomOutButton").onclick = () => changeFontSize(-1);
-
-$("resetButton").onclick = () => {
-  if (!confirm("إعادة المحرر إلى الكود الافتراضي؟")) return;
-  setCode(initialCode);
-};
-
-$("clearOutputButton").onclick = clearOutput;
-$("terminalClear").onclick = clearOutput;
-
-/* -------------------- FULLSCREEN OUTPUT -------------------- */
-
-function openFullscreen() {
-  $("fullOutput").textContent = $("output").textContent;
-  $("outputOverlay").classList.add("show");
-}
-
-function closeFullscreen() {
-  $("outputOverlay").classList.remove("show");
-}
-
-$("terminalFull").onclick = openFullscreen;
-$("fullscreenButton").onclick = openFullscreen;
-$("closeOverlay").onclick = closeFullscreen;
-
-/* -------------------- BUTTONS -------------------- */
-
-$("runButton").addEventListener("click", runCode);
-$("stopButton").addEventListener("click", stopExecution);
-$("openButton").addEventListener("click", openFile);
-$("saveButton").addEventListener("click", saveFile);
-$("base64Button").addEventListener("click", base64Encode);
-
-/* -------------------- KEYBOARD -------------------- */
-
-document.addEventListener("keydown", event => {
-  const key = event.key.toLowerCase();
-
-  if ((event.ctrlKey || event.metaKey) && key === "s") {
-    event.preventDefault();
-    saveFile();
-  }
-
-  if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
-    event.preventDefault();
-    runCode();
-  }
-
-  if (event.key === "Escape") {
-    closeFullscreen();
-    $("menu").classList.remove("open");
-  }
-});
-
-/* -------------------- CLEANUP -------------------- */
-
-window.addEventListener("beforeunload", () => {
-  clearTimeout(startupTimer);
-  if (worker) worker.terminate();
-  if (workerURL) URL.revokeObjectURL(workerURL);
-});
-
 </script>
 </body>
 </html>
