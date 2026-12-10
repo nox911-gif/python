@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101010">
+  <meta name="description" content="NOX Python Studio — محرر Python يعمل داخل المتصفح.">
+  <title>NOX Python Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.20/lib/codemirror.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.20/theme/material-darker.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="NOX Python Studio">
+        <span class="brand-mark">N</span>
+        <span class="brand-copy"><strong>NOX</strong><small>PYTHON STUDIO</small></span>
+      </a>
+
+      <div class="topbar-center">
+        <span class="project-label"><span class="status-dot"></span> مشروع محلي</span>
+        <span class="runtime-label" id="runtimeStatus">المحرر جاهز</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="icon-button" id="themeButton" title="تبديل السمة" aria-label="تبديل السمة">◐</button>
+        <button class="top-button subtle" id="exportZipButton">تصدير المشروع ZIP</button>
+        <button class="top-button primary" id="saveButton"><span>↓</span> حفظ الملف</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="sidebar">
+        <div class="sidebar-heading">
+          <span>مستكشف الملفات</span>
+          <div class="sidebar-tools">
+            <button class="mini-button" id="newFileButton" title="ملف جديد">＋</button>
+            <button class="mini-button" id="importFileButton" title="استيراد ملف">↥</button>
+            <button class="mini-button" id="importFolderButton" title="استيراد مجلد">▣</button>
+          </div>
+        </div>
+        <div class="project-root"><span class="folder-icon">▾</span><span>NOX_PROJECT</span></div>
+        <div class="file-list" id="fileList" aria-label="ملفات المشروع"></div>
+        <div class="sidebar-bottom">
+          <div class="storage-indicator"><span class="storage-led"></span><span id="storageStatus">الحفظ التلقائي مفعّل</span></div>
+          <p>يُحفظ المشروع داخل هذا المتصفح.</p>
+        </div>
+      </aside>
+
+      <section class="main-panel">
+        <div class="editor-toolbar">
+          <div class="file-tab"><span class="python-icon">Py</span><span id="activeFileName">main.py</span><span class="dirty-dot" id="dirtyDot" hidden></span></div>
+          <div class="editor-actions">
+            <button class="tool-button" id="requestExampleButton" title="إدراج مثال طلب HTTP">API مثال</button>
+            <button class="tool-button" id="encryptButton" title="تشفير الملف الحالي">تشفير</button>
+            <button class="tool-button" id="installPackageButton" title="تثبيت مكتبة متوافقة">＋ مكتبة</button>
+          </div>
+        </div>
+
+        <div class="editor-wrap">
+          <textarea id="codeEditor" spellcheck="false" aria-label="محرر كود Python"></textarea>
+          <div class="editor-watermark">NOX <span>PYTHON</span></div>
+        </div>
+
+        <section class="console-panel" aria-label="وحدة الإخراج">
+          <div class="console-header">
+            <div class="console-title"><span class="terminal-icon">›_</span><strong>وحدة الإخراج</strong><span class="console-state" id="consoleState">جاهز</span></div>
+            <div class="console-actions">
+              <button class="console-button" id="clearConsoleButton">مسح</button>
+              <button class="console-button" id="copyConsoleButton">نسخ الإخراج</button>
+            </div>
+          </div>
+          <div class="console-output" id="consoleOutput" role="log" aria-live="polite"><div class="console-welcome">NOX Python Runtime <span>—</span> جاهز للتشغيل.</div><div class="console-hint">اضغط تشغيل لتنفيذ الكود داخل المتصفح.</div></div>
+          <div class="console-footer">
+            <span id="executionInfo">Python WebAssembly</span>
+            <span>UTF-8 <i></i> LF</span>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="statusbar">
+      <div><span class="statusbar-led"></span><span id="appStatus">جاهز</span></div>
+      <div class="statusbar-center"><span>Python 3 · Pyodide</span><span class="separator"></span><span>Sandboxed Runtime</span></div>
+      <div><span id="cursorPosition">سطر 1، عمود 1</span></div>
+    </footer>
+  </div>
+
+  <div class="floating-runbar">
+    <button class="stop-button" id="stopButton" disabled>■ إيقاف</button>
+    <button class="run-button" id="runButton"><span class="play-icon">▶</span> تشغيل الكود</button>
+  </div>
+
+  <input id="fileInput" type="file" accept=".py,.txt,.json,.md,.toml,.yaml,.yml,.csv,.noxenc" hidden>
+  <input id="folderInput" type="file" webkitdirectory directory multiple hidden>
+
+  <dialog class="secret-dialog" id="secretDialog">
+    <form id="secretForm">
+      <div class="dialog-mark">N</div>
+      <h2 id="secretTitle">تشفير الملف</h2>
+      <p id="secretDescription">اختر كلمة مرور قوية لحماية الملف.</p>
+      <label for="secretInput">كلمة المرور</label>
+      <input id="secretInput" type="password" autocomplete="new-password" minlength="8" required placeholder="8 أحرف على الأقل">
+      <div id="secretConfirmWrap">
+        <label for="secretConfirmInput">تأكيد كلمة المرور</label>
+        <input id="secretConfirmInput" type="password" autocomplete="new-password" minlength="8" placeholder="أعد كتابة كلمة المرور">
+      </div>
+      <p class="dialog-error" id="secretError" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" class="top-button subtle" id="secretCancel">إلغاء</button>
+        <button type="submit" class="top-button primary" id="secretSubmit">تأكيد</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="package-dialog" id="packageDialog">
+    <form id="packageForm">
+      <div class="dialog-mark">Py</div>
+      <h2>إضافة مكتبة Python</h2>
+      <p>سيحاول Pyodide تثبيت المكتبة داخل بيئة التشغيل الحالية.</p>
+      <label for="packageInput">اسم الحزمة</label>
+      <input id="packageInput" type="text" required placeholder="مثال: requests أو numpy">
+      <p class="dialog-note">ليست كل مكتبات Python متوافقة مع WebAssembly.</p>
+      <div class="dialog-actions">
+        <button type="button" class="top-button subtle" id="packageCancel">إلغاء</button>
+        <button type="submit" class="top-button primary">تثبيت</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.20/lib/codemirror.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.20/mode/python/python.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.20/addon/edit/matchbrackets.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.20/addon/selection/active-line.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
