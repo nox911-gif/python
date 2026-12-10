@@ -1,95 +1,88 @@
-/* NOX Python Studio worker — Python runs in a dedicated Web Worker. */
-const PYODIDE_VERSION = "0.29.5";
-const PYODIDE_BASE = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
-let pyodidePromise = null;
 
-function send(type, payload = {}) {
-  self.postMessage({ type, ...payload });
+"use strict";
+
+const VERSION = "0.27.7";
+const CDN = `https://cdn.jsdelivr.net/pyodide/v${VERSION}/full/`;
+
+let pyodide = null;
+let initializing = null;
+let running = false;
+
+function send(type, extra = {}) {
+  self.postMessage({ type, ...extra });
 }
 
-async function getRuntime() {
-  if (!pyodidePromise) {
+async function initialize() {
+  if (pyodide) return pyodide;
+  if (initializing) return initializing;
+
+  initializing = (async () => {
     try {
-      importScripts(`${PYODIDE_BASE}pyodide.js`);
-      pyodidePromise = loadPyodide({ indexURL: PYODIDE_BASE }).then((runtime) => {
-        runtime.setStdout({ batched: (text) => send("stdout", { text }) });
-        runtime.setStderr({ batched: (text) => send("stderr", { text }) });
-        runtime.FS.mkdirTree("/workspace");
-        runtime.runPython("import os, sys\nos.chdir('/workspace')\nif '/workspace' not in sys.path: sys.path.insert(0, '/workspace')");
-        send("ready", { version: PYODIDE_VERSION });
-        return runtime;
-      }).catch((error) => {
-        pyodidePromise = null;
-        throw error;
+      send("progress", {message:"تحميل مكتبة Pyodide..."});
+
+      importScripts(CDN + "pyodide.js");
+
+      send("progress", {message:"تهيئة بيئة Python..."});
+
+      pyodide = await loadPyodide({
+        indexURL: CDN,
+        stdout: text => send("stdout", {text}),
+        stderr: text => send("stderr", {text})
       });
+
+      send("ready");
+      return pyodide;
     } catch (error) {
-      pyodidePromise = null;
+      pyodide = null;
       throw error;
+    } finally {
+      initializing = null;
     }
-  }
-  return pyodidePromise;
+  })();
+
+  return initializing;
 }
 
-function safeRelativePath(path) {
-  const normalized = String(path || "untitled.py").replace(/\\/g, "/");
-  const parts = normalized.split("/").filter((part) => part && part !== "." && part !== "..");
-  return parts.join("/") || "untitled.py";
-}
+self.onmessage = async event => {
+  const data = event.data || {};
 
-async function syncFiles(runtime, files) {
-  runtime.FS.mkdirTree("/workspace");
-  for (const file of files || []) {
-    const relative = safeRelativePath(file.path);
-    const absolute = `/workspace/${relative}`;
-    const parent = absolute.slice(0, absolute.lastIndexOf("/"));
-    runtime.FS.mkdirTree(parent);
-    runtime.FS.writeFile(absolute, String(file.content ?? ""));
-  }
-}
-
-self.onmessage = async (event) => {
-  const message = event.data || {};
-  if (message.type === "run") {
+  if (data.type === "init") {
     try {
-      const runtime = await getRuntime();
-      await syncFiles(runtime, message.files);
-      const filename = safeRelativePath(message.filename || "main.py");
-      runtime.globals.set("__nox_filename__", filename);
-      runtime.runPython("import os, sys\nos.chdir('/workspace')\nsys.argv = ['/workspace/' + __nox_filename__]\n__file__ = '/workspace/' + __nox_filename__");
-      send("run-started", { filename });
-      const result = await runtime.runPythonAsync(String(message.code || ""));
-      if (result !== undefined && result !== null) {
-        let printable;
-        try {
-          printable = result.toString();
-        } catch {
-          printable = String(result);
-        }
-        if (printable && printable !== "None") send("result", { text: printable });
-        if (result && typeof result.destroy === "function") result.destroy();
-      }
-      send("done");
+      await initialize();
     } catch (error) {
-      send("error", { message: error && error.message ? error.message : String(error) });
-      send("done");
+      send("error", {
+        message:"فشل تحميل محرك Python: " + (error.message || String(error))
+      });
     }
     return;
   }
 
-  if (message.type === "install-package") {
+  if (data.type === "run") {
+    if (running) {
+      send("error", {message:"هناك عملية أخرى قيد التنفيذ."});
+      return;
+    }
+
+    running = true;
+
     try {
-      const runtime = await getRuntime();
-      await runtime.loadPackage("micropip");
-      const micropip = runtime.pyimport("micropip");
-      try {
-        await micropip.install(String(message.name || ""));
-      } finally {
-        micropip.destroy();
-      }
-      send("package-installed", { name: String(message.name || "") });
+      const engine = await initialize();
+
+      send("progress", {message:"فحص المكتبات المطلوبة..."});
+
+      await engine.loadPackagesFromImports(data.code);
+
+      send("running");
+
+      await engine.runPythonAsync(data.code);
+
+      send("finished");
     } catch (error) {
-      send("error", { message: error && error.message ? error.message : String(error) });
-      send("done");
+      send("error", {
+        message:error.message || String(error)
+      });
+    } finally {
+      running = false;
     }
   }
 };
