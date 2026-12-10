@@ -440,6 +440,67 @@ main {
     scroll-behavior: auto !important;
   }
 }
+
+
+/* Interactive Python stdin */
+.stdin-panel {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(680px, calc(100% - 24px));
+  padding: 10px;
+  direction: ltr;
+  background: #171717;
+  border: 1px solid #df3434;
+  border-radius: 9px;
+  box-shadow: 0 12px 40px #000b;
+}
+
+.stdin-panel[hidden] { display: none !important; }
+
+.stdin-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.stdin-label {
+  color: #aaa;
+  font-size: 10px;
+  text-align: left;
+}
+
+.stdin-panel input {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 8px 10px;
+  color: #fff;
+  background: #090909;
+  border: 1px solid #383838;
+  border-radius: 5px;
+  outline: none;
+  direction: auto;
+  text-align: start;
+}
+
+.stdin-panel input:focus { border-color: var(--red); }
+.stdin-panel button { min-height: 38px; white-space: nowrap; }
+.stdin-panel .stdin-send { background: var(--red); border-color: var(--red); }
+.stdin-panel .stdin-cancel { background: #222; border-color: #444; }
+
+@media(max-width: 480px) {
+  .stdin-panel { gap: 6px; padding: 8px; }
+  .stdin-panel button { padding: 7px 9px; font-size: 11px; }
+}
+
 </style>
 </head>
 
@@ -535,6 +596,16 @@ main {
   <div class="terminal-body" id="fullOutput"></div>
 </div>
 
+<div class="stdin-panel" id="stdinPanel" hidden>
+  <div class="stdin-content">
+    <label class="stdin-label" for="stdinInput">PYTHON INPUT · اضغط Enter للإرسال</label>
+    <input id="stdinInput" type="text" autocomplete="off" spellcheck="false"
+      placeholder="اكتب قيمة input() هنا...">
+  </div>
+  <button id="stdinSubmit" class="stdin-send" type="button">إرسال</button>
+  <button id="stdinCancel" class="stdin-cancel" type="button">إلغاء</button>
+</div>
+
 <div class="toast" id="toast" role="status"></div>
 
 <input type="file" id="file" accept=".py,.pyw,.txt" hidden>
@@ -572,6 +643,8 @@ let fatal = false;
 
 let pendingCode = null;
 let activeRequest = 0;
+let activeInputBuffer = null;
+let inputPromptOpen = false;
 
 let startupTimer = null;
 let saveTimer = null;
@@ -728,15 +801,13 @@ function flushOutput() {
 
   const fragment = document.createDocumentFragment();
 
-  while (outputQueue.length) {
-    const item = outputQueue.shift();
-    const row = document.createElement("div");
+  const batch = outputQueue.splice(0, outputQueue.length);
 
+  for (const item of batch) {
+    const row = document.createElement("div");
     row.className = item.type;
     row.textContent = item.text;
-
     fragment.appendChild(row);
-
     outputLineCount++;
     outputCharCount += item.chars;
   }
@@ -785,6 +856,8 @@ function clearOutput() {
 
 function finishRun() {
   busy = false;
+  hideStdinPanel();
+  activeInputBuffer = null;
 
   $("run").disabled = false;
   $("stop").disabled = true;
@@ -806,6 +879,7 @@ function failWorker(message, generation) {
   ready = false;
   pendingCode = null;
   busy = false;
+  hideStdinPanel();
 
   $("run").disabled = false;
   $("stop").disabled = true;
@@ -869,6 +943,28 @@ function handleWorkerMessage(data, generation) {
 
     case "stderr":
       appendOutput(data.text ?? "", "error");
+      break;
+
+    case "input_request":
+      if (!activeInputBuffer) {
+        appendOutput(
+          "تعذر فتح الإدخال التفاعلي. تحقق من إعدادات Cross-Origin Isolation في الاستضافة.",
+          "error"
+        );
+        break;
+      }
+      inputPromptOpen = true;
+      $("stdinPanel").hidden = false;
+      $("stdinInput").value = "";
+      setStatus("بانتظار إدخال منك...", "busy");
+      requestAnimationFrame(() => $("stdinInput").focus());
+      break;
+
+    case "input_unavailable":
+      appendOutput(
+        "input() غير متاح حالياً: فعّل Cross-Origin Isolation في إعدادات الاستضافة.",
+        "error"
+      );
       break;
 
     case "running":
@@ -992,6 +1088,57 @@ function createWorker() {
   }
 }
 
+function createInputBuffer() {
+  if (
+    !window.crossOriginIsolated ||
+    typeof SharedArrayBuffer === "undefined"
+  ) {
+    return null;
+  }
+
+  // 3 Int32 control values (12 bytes) + UTF-8 input storage (64 KiB).
+  return new SharedArrayBuffer(12 + 65536);
+}
+
+function hideStdinPanel() {
+  $("stdinPanel").hidden = true;
+  inputPromptOpen = false;
+  if (document.activeElement === $("stdinInput")) {
+    $("stdinInput").blur();
+  }
+}
+
+function submitStdin(cancel = false) {
+  if (!activeInputBuffer || !inputPromptOpen) return;
+
+  const control = new Int32Array(activeInputBuffer, 0, 3);
+
+  if (cancel) {
+    // EOF makes input() raise EOFError instead of waiting forever.
+    Atomics.store(control, 0, 2);
+    Atomics.notify(control, 0);
+    appendOutput("تم إلغاء الإدخال.", "info");
+  } else {
+    const value = $("stdinInput").value;
+    const bytes = new TextEncoder().encode(value + "\n");
+    const storage = new Uint8Array(activeInputBuffer, 12);
+
+    if (bytes.length > storage.length) {
+      toast("النص المدخل طويل جداً.");
+      return;
+    }
+
+    storage.set(bytes);
+    Atomics.store(control, 1, bytes.length);
+    Atomics.store(control, 2, 0);
+    Atomics.store(control, 0, 1);
+    Atomics.notify(control, 0);
+  }
+
+  hideStdinPanel();
+  $("stdinInput").value = "";
+}
+
 function executeCode(code) {
   if (!worker || !ready) {
     pendingCode = code;
@@ -999,16 +1146,26 @@ function executeCode(code) {
   }
 
   activeRequest++;
+  activeInputBuffer = createInputBuffer();
+  inputPromptOpen = false;
+
+  if (!activeInputBuffer) {
+    appendOutput(
+      "تنبيه: input() يحتاج Cross-Origin Isolation. أضف ترويسات Vercel المرفقة ثم أعد النشر.",
+      "info"
+    );
+  }
 
   worker.postMessage({
     type: "run",
     code,
+    filename: currentFileName || "main.py",
+    inputBuffer: activeInputBuffer,
     requestId: activeRequest
   });
 
   setStatus("إرسال الكود للمحرك...", "busy");
 }
-
 function runCode() {
   const code = getCode();
 
@@ -1057,6 +1214,8 @@ function stopCode() {
   if (!busy) return;
 
   pendingCode = null;
+  hideStdinPanel();
+  activeInputBuffer = null;
 
   appendOutput(
     "تم إيقاف التنفيذ وإعادة إنشاء بيئة Python.",
@@ -1074,6 +1233,8 @@ function stopCode() {
 function restartEngine() {
   pendingCode = null;
   busy = false;
+  hideStdinPanel();
+  activeInputBuffer = null;
 
   $("run").disabled = false;
   $("stop").disabled = true;
@@ -1255,6 +1416,19 @@ $("run").addEventListener("click", runCode);
 $("stop").addEventListener("click", stopCode);
 $("base64").addEventListener("click", toggleBase64);
 
+$("stdinSubmit").addEventListener("click", () => submitStdin(false));
+$("stdinCancel").addEventListener("click", () => submitStdin(true));
+
+$("stdinInput").addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    submitStdin(false);
+  } else if (event.key === "Escape") {
+    event.preventDefault();
+    submitStdin(true);
+  }
+});
+
 // القائمة
 
 $("menuToggle").addEventListener("click", event => {
@@ -1398,6 +1572,8 @@ document.addEventListener("keydown", event => {
 });
 
 window.addEventListener("beforeunload", () => {
+  hideStdinPanel();
+  activeInputBuffer = null;
   clearTimeout(startupTimer);
   clearTimeout(saveTimer);
   clearTimeout(flushTimer);
