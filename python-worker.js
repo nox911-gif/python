@@ -1,21 +1,22 @@
+
 "use strict";
 
-// NOX Python Studio worker
+// NOX Python Studio — Pyodide worker
 const PYODIDE_VERSION = "0.29.5";
-const PYODIDE_CDN =
-  `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
+const PYODIDE_CDN = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
 
 let pyodide = null;
 let initPromise = null;
-let isRunning = false;
+let running = false;
 
 function send(type, data = {}) {
   self.postMessage({ type, ...data });
 }
 
 function errorText(error) {
-  if (error?.stack) return String(error.stack);
-  if (error?.message) return String(error.message);
+  if (error && typeof error === "object") {
+    return String(error.stack || error.message || error);
+  }
   return String(error);
 }
 
@@ -26,7 +27,7 @@ async function initialize() {
   initPromise = (async () => {
     try {
       send("progress", {
-        message: `تحميل مكتبة Pyodide ${PYODIDE_VERSION}...`
+        message: `تحميل Pyodide ${PYODIDE_VERSION}...`
       });
 
       if (typeof loadPyodide !== "function") {
@@ -40,36 +41,34 @@ async function initialize() {
       }
 
       send("progress", {
-        message: "تحميل ملفات Python الأساسية..."
+        message: "تحميل بيئة Python الأساسية..."
       });
 
       pyodide = await loadPyodide({
         indexURL: PYODIDE_CDN,
-        fullStdLib: true,
 
-        stdout: text => {
-          send("stdout", { text: String(text) });
+        stdout: value => {
+          send("stdout", { text: String(value) });
         },
 
-        stderr: text => {
-          send("stderr", { text: String(text) });
+        stderr: value => {
+          send("stderr", { text: String(value) });
         }
       });
 
       // اختبار سلامة مكتبات Python الأساسية
-      pyodide.runPython(`
-import sys
-import encodings
-import codecs
+      pyodide.runPython(
+        "import sys, encodings, codecs; sys.version"
+      );
 
-assert sys.version_info.major == 3
-      `);
-
-      const version = pyodide.runPython(
+      const pythonVersion = pyodide.runPython(
         "import sys; sys.version.split()[0]"
       );
 
-      send("ready", { version });
+      send("ready", {
+        version: pythonVersion,
+        pyodideVersion: PYODIDE_VERSION
+      });
 
       return pyodide;
 
@@ -86,7 +85,7 @@ assert sys.version_info.major == 3
 }
 
 async function runCode(code, requestId) {
-  if (isRunning) {
+  if (running) {
     send("error", {
       scope: "run",
       requestId,
@@ -95,17 +94,17 @@ async function runCode(code, requestId) {
     return;
   }
 
-  isRunning = true;
+  running = true;
 
   try {
     const engine = await initialize();
 
     send("progress", {
-      message: "فحص المكتبات المطلوبة...",
+      message: "فحص وتحميل المكتبات المدعومة...",
       requestId
     });
 
-    // تحميل المكتبات المدعومة المطلوبة بواسطة import
+    // تحميل المكتبات المتوافقة المتاحة في Pyodide
     await engine.loadPackagesFromImports(code);
 
     send("running", { requestId });
@@ -122,7 +121,7 @@ async function runCode(code, requestId) {
     });
 
   } finally {
-    isRunning = false;
+    running = false;
   }
 }
 
@@ -147,8 +146,8 @@ self.onmessage = async event => {
 
   if (data.type === "run") {
     await runCode(
-      String(data.code || ""),
-      data.requestId || 0
+      String(data.code ?? ""),
+      data.requestId ?? 0
     );
   }
 };
