@@ -7,218 +7,76 @@
 <meta name="theme-color" content="#000000">
 <title>NOX PYTHON</title>
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=JetBrains+Mono:wght@400;500&family=Fira+Code:wght@400;500&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet">
-
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/monokai.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/3024-night.min.css">
 
 <style>
-*{
- box-sizing:border-box;
- -webkit-tap-highlight-color:transparent;
-}
-
-:root{
- --bg:#000;
- --panel:#090909;
- --border:#191919;
- --text:#eee;
- --muted:#777;
- --red:#e53939;
-}
-
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{
- margin:0;
- width:100%;
- height:100%;
- overflow:hidden;
- background:var(--bg);
- color:var(--text);
- font-family:Cairo,Arial,sans-serif;
+ margin:0;width:100%;height:100%;
+ background:#000;color:#ddd;
+ font-family:Tahoma,Arial,sans-serif;
+ overflow:hidden
 }
-
-body{
- display:flex;
- flex-direction:column;
- height:100dvh;
-}
-
+body{display:flex;flex-direction:column;height:100dvh}
 header{
- height:52px;
- flex-shrink:0;
- display:flex;
- align-items:center;
- justify-content:space-between;
- padding:0 15px;
- border-bottom:1px solid var(--border);
+ height:45px;flex-shrink:0;
+ display:flex;align-items:center;justify-content:space-between;
+ padding:0 12px;border-bottom:1px solid #252525
 }
-
-.logo{
- font-size:17px;
- font-weight:700;
- letter-spacing:1px;
-}
-
-.logo span{color:var(--red)}
-
-.status{
- color:var(--muted);
- font-size:11px;
-}
-
+.logo{font:bold 17px "Courier New",monospace;color:#ddd}
+.logo span{color:#aaa}
+.status{font:11px "Courier New",monospace;color:#888}
 .toolbar{
- display:flex;
- align-items:center;
- gap:7px;
- padding:10px;
- flex-shrink:0;
- border-bottom:1px solid var(--border);
+ display:flex;gap:5px;padding:8px;
+ border-bottom:1px solid #222;flex-shrink:0
 }
-
-button,select{
- font-family:Cairo,sans-serif;
- color:#ddd;
- background:#101010;
- border:1px solid #222;
- border-radius:7px;
- padding:9px 12px;
- font-size:12px;
- cursor:pointer;
+button{
+ flex:1;background:#111;color:#ddd;
+ border:1px solid #333;padding:11px 4px;
+ font:12px Tahoma;cursor:pointer
 }
-
 button:active{background:#292929}
-
-.run{
- background:#b52323;
- border-color:#b52323;
- color:white;
- font-weight:700;
-}
-
-.toolbar button{
- flex:1;
- white-space:nowrap;
-}
-
-select{
- max-width:105px;
- padding:9px 5px;
-}
-
-.editor{
- flex:1;
- min-height:0;
- overflow:hidden;
-}
-
+.run{background:#292929;border-color:#555;color:white}
+.editor{flex:1;min-height:0}
 .CodeMirror{
- height:100%;
- background:#000;
- color:#f5f5f5;
- font-family:"JetBrains Mono",monospace;
- font-size:14px;
- line-height:1.8;
- direction:ltr;
- text-align:left;
- padding-top:10px;
+ height:100%;background:#000;color:#ddd;
+ font:14px/1.7 "Courier New",monospace;
+ direction:ltr;text-align:left;padding-top:8px
 }
-
 .CodeMirror-gutters{
- background:#050505;
- border-left:1px solid #181818;
- border-right:0;
+ background:#050505;border-left:1px solid #222;border-right:0
 }
-
-.CodeMirror-linenumber{color:#555}
-.CodeMirror-cursor{border-left:2px solid white}
-
-.CodeMirror-selected{background:#292929!important}
-
-.CodeMirror-scroll{
- -webkit-overflow-scrolling:touch;
-}
-
+.CodeMirror-linenumber{color:#666}
 .terminal{
- position:fixed;
- inset:0;
- z-index:100;
- background:#000;
- display:none;
- flex-direction:column;
+ position:fixed;inset:0;z-index:10;
+ background:#000;display:none;flex-direction:column
 }
-
 .terminal.show{display:flex}
-
-.terminal-header{
- height:55px;
- flex-shrink:0;
- display:flex;
- align-items:center;
- justify-content:space-between;
- padding:0 15px;
- border-bottom:1px solid #222;
+.terminal-head{
+ height:48px;flex-shrink:0;
+ display:flex;align-items:center;justify-content:space-between;
+ padding:0 12px;border-bottom:1px solid #333;
+ font:13px "Courier New",monospace
 }
-
-.terminal-title{
- font-size:13px;
- font-weight:600;
-}
-
 .close{
- border:0;
- background:transparent;
- font-size:28px;
- padding:4px 12px;
+ flex:0;background:none;border:0;
+ font:25px "Courier New",monospace;color:#ddd
 }
-
-.terminal-output{
- flex:1;
- overflow:auto;
- padding:17px;
- direction:ltr;
- text-align:left;
- white-space:pre-wrap;
- overflow-wrap:anywhere;
- font:13px/1.8 "JetBrains Mono",monospace;
- color:#ddd;
- -webkit-overflow-scrolling:touch;
+.output{
+ flex:1;overflow:auto;padding:15px;
+ direction:ltr;text-align:left;
+ white-space:pre-wrap;overflow-wrap:anywhere;
+ font:13px/1.8 "Courier New",monospace;
+ color:#ddd
 }
-
-.error{color:#ff6464}
-.success{color:#69c98b}
-.info{color:#888}
-
-.terminal-footer{
- padding:10px;
- border-top:1px solid #222;
- display:flex;
- gap:7px;
-}
-
-.terminal-footer input{
- flex:1;
- min-width:0;
- background:#101010;
- border:1px solid #292929;
- color:white;
- border-radius:7px;
- padding:10px;
- font-family:Cairo,sans-serif;
- outline:none;
-}
-
-.terminal-footer button{
- background:#181818;
-}
-
+.error{color:#ff7070}
+.success{color:#aaa}
 @media(max-width:500px){
- header{height:47px;padding:0 12px}
- .toolbar{gap:5px;padding:8px 6px}
- .toolbar button{padding:11px 3px;font-size:11px}
- select{font-size:10px;max-width:82px}
+ .toolbar{gap:4px;padding:6px}
+ button{font-size:11px;padding:12px 2px}
  .CodeMirror{font-size:13px}
- .terminal-output{font-size:12px;padding:13px}
+ .output{font-size:12px}
 }
 </style>
 </head>
@@ -227,45 +85,32 @@ select{
 
 <header>
  <div class="logo">NOX <span>PYTHON</span></div>
- <div class="status" id="status">جاهز</div>
+ <div class="status" id="status">READY</div>
 </header>
 
 <div class="toolbar">
- <button onclick="openFile()">رفع</button>
+ <button onclick="openFile()">فتح</button>
  <button onclick="saveFile()">حفظ</button>
- <button onclick="base64()">Base64</button>
- <button class="run" onclick="runCode()">تشغيل ▶</button>
-
- <select id="font" onchange="changeFont()">
-  <option value="JetBrains Mono">JetBrains</option>
-  <option value="Fira Code">Fira Code</option>
-  <option value="IBM Plex Mono">IBM Plex</option>
-  <option value="monospace">Default</option>
- </select>
+ <button onclick="encode()">BASE64</button>
+ <button class="run" onclick="run()">تشغيل ▶</button>
 </div>
 
 <input type="file" id="file" accept=".py,.pyw,.txt" hidden>
 
 <div class="editor">
-<textarea id="code">print("Welcome to NOX Python")
+<textarea id="code">print("HELLO FROM NOX")
 
 for i in range(5):
-    print("Number:", i)
+    print("NUMBER:", i)
 </textarea>
 </div>
 
 <div class="terminal" id="terminal">
- <div class="terminal-header">
-  <span class="terminal-title">مخرجات بايثون</span>
+ <div class="terminal-head">
+  <span>NOX PYTHON TERMINAL</span>
   <button class="close" onclick="closeTerminal()">×</button>
  </div>
-
- <div class="terminal-output" id="output"></div>
-
- <div class="terminal-footer">
-  <input id="package" placeholder="اسم المكتبة لتثبيتها...">
-  <button onclick="installPackage()">تثبيت</button>
- </div>
+ <div class="output" id="output"></div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
@@ -274,299 +119,248 @@ for i in range(5):
 <script>
 "use strict";
 
-const $ = id => document.getElementById(id);
+const $=id=>document.getElementById(id);
 
-const editor = CodeMirror.fromTextArea($("code"),{
+const editor=CodeMirror.fromTextArea($("code"),{
  mode:"python",
- theme:"monokai",
+ theme:"3024-night",
  lineNumbers:true,
  indentUnit:4,
  tabSize:4,
  lineWrapping:false,
- autofocus:false,
  extraKeys:{
-  "Tab":cm=>cm.replaceSelection("    ")
+  Tab:cm=>cm.replaceSelection("    ")
  }
 });
 
-function setStatus(text){
- $("status").textContent=text;
-}
+function status(t){$("status").textContent=t}
+function openFile(){$("file").click()}
 
-function changeFont(){
- editor.getWrapperElement().style.fontFamily=
-  "'" + $("font").value + "',monospace";
-}
-
-function openFile(){
- $("file").click();
-}
-
-$("file").addEventListener("change",async e=>{
- const file=e.target.files[0];
- if(!file)return;
-
- try{
-  editor.setValue(await file.text());
-  setStatus("تم فتح الملف");
- }catch(err){
-  setStatus("تعذر فتح الملف");
- }
-
+$("file").onchange=async e=>{
+ const f=e.target.files[0];
+ if(!f)return;
+ editor.setValue(await f.text());
+ status("FILE OPENED");
  e.target.value="";
-});
+};
 
 function saveFile(){
- const blob=new Blob([editor.getValue()],{
-  type:"text/x-python;charset=utf-8"
- });
-
+ const blob=new Blob([editor.getValue()],{type:"text/x-python"});
  const url=URL.createObjectURL(blob);
  const a=document.createElement("a");
-
- a.href=url;
- a.download="nox_script.py";
- a.click();
-
+ a.href=url;a.download="nox.py";a.click();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
- setStatus("تم حفظ الملف");
+ status("SAVED");
 }
 
-function showTerminal(){
- $("terminal").classList.add("show");
-}
+function show(){ $("terminal").classList.add("show") }
+function closeTerminal(){ $("terminal").classList.remove("show") }
 
-function closeTerminal(){
- $("terminal").classList.remove("show");
-}
-
-function write(text,type=""){
+function write(text,type){
  const el=document.createElement("div");
- if(type)el.className=type;
+ el.className=type||"";
  el.textContent=text;
  $("output").appendChild(el);
  $("output").scrollTop=$("output").scrollHeight;
 }
 
-function base64(){
+function encode(){
  const bytes=new TextEncoder().encode(editor.getValue());
- let binary="";
-
- for(const b of bytes){
-  binary+=String.fromCharCode(b);
- }
-
- $("output").textContent=btoa(binary);
- showTerminal();
- setStatus("تم التحويل");
+ let s="";
+ for(const b of bytes)s+=String.fromCharCode(b);
+ $("output").textContent=btoa(s);
+ show();
 }
 
-/* Python Worker */
+/* PYTHON ENGINE */
 
 let worker=null;
 let ready=false;
 let busy=false;
-let runPending=false;
+let pending=null;
 let workerURL=null;
 
-function createWorker(){
- const source=`
- importScripts(
-  "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"
- );
+const workerCode=`
+importScripts("https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js");
 
- async function start(){
-  const py=await loadPyodide();
+async function start(){
+ const py=await loadPyodide();
 
-  py.setStdout({
-   batched:text=>postMessage({type:"stdout",text})
-  });
+ py.setStdout({batched:s=>postMessage({type:"out",text:s})});
+ py.setStderr({batched:s=>postMessage({type:"err",text:s})});
 
-  py.setStderr({
-   batched:text=>postMessage({type:"stderr",text})
-  });
+ // Automatic package loading for imports
+ const packages={
+  numpy:"numpy",
+  pandas:"pandas",
+  matplotlib:"matplotlib",
+  scipy:"scipy",
+  sympy:"sympy",
+  PIL:"pillow",
+  cv2:"opencv-python",
+  sklearn:"scikit-learn",
+  networkx:"networkx",
+  requests:"requests",
+  yaml:"pyyaml",
+  dateutil:"python-dateutil"
+ };
 
-  postMessage({type:"ready"});
+ const loaded=new Set();
+ const originalImport=py.runPythonAsync.bind(py);
 
-  self.onmessage=async event=>{
-   const data=event.data;
+ async function prepare(code){
+  const regex=/^\\s*(?:import\\s+([\\w.]+)|from\\s+([\\w.]+)\\s+import)/gm;
+  const names=new Set();
+  let match;
 
-   if(data.type==="run"){
-    try{
-     await py.runPythonAsync(data.code);
-     postMessage({type:"finished"});
-    }catch(error){
-     postMessage({type:"error",text:String(error)});
-     postMessage({type:"finished"});
+  while((match=regex.exec(code))!==null){
+   const name=(match[1]||match[2]).split(".")[0];
+   if(packages[name])names.add(name);
+  }
+
+  for(const name of names){
+   if(loaded.has(name))continue;
+
+   const package=packages[name];
+
+   try{
+    postMessage({type:"loading",name:package});
+
+    if(package==="requests"){
+     await py.loadPackage("micropip");
+     await py.runPythonAsync(
+      "import micropip\\nawait micropip.install('requests')"
+     );
+    }else{
+     await py.loadPackage(package);
     }
+
+    loaded.add(name);
+    postMessage({type:"loaded",name:package});
+   }catch(error){
+    postMessage({type:"package-error",name:package,text:String(error)});
+    throw error;
    }
-
-   if(data.type==="install"){
-    try{
-     const name=data.name;
-
-     const common=[
-      "numpy","pandas","matplotlib","scipy",
-      "sympy","scikit-learn","pillow"
-     ];
-
-     if(common.includes(name)){
-      await py.loadPackage(name);
-     }else{
-      await py.loadPackage("micropip");
-
-      await py.runPythonAsync(
-       "import micropip\\nawait micropip.install(" +
-       JSON.stringify(name) + ")"
-      );
-     }
-
-     postMessage({type:"installed",name});
-    }catch(error){
-     postMessage({type:"install-error",text:String(error)});
-    }
-   }
-  };
+  }
  }
 
- start().catch(error=>{
-  postMessage({type:"init-error",text:String(error)});
- });
- `;
+ postMessage({type:"ready"});
 
- const blob=new Blob([source],{type:"text/javascript"});
- workerURL=URL.createObjectURL(blob);
+ self.onmessage=async e=>{
+  if(e.data.type!=="run")return;
+
+  try{
+   await prepare(e.data.code);
+   await py.runPythonAsync(e.data.code);
+   postMessage({type:"done"});
+  }catch(error){
+   postMessage({type:"error",text:String(error)});
+   postMessage({type:"done"});
+  }
+ };
+}
+
+start().catch(e=>postMessage({type:"init-error",text:String(e)}));
+`;
+
+function init(){
+ status("LOADING PYTHON");
+
+ workerURL=URL.createObjectURL(
+  new Blob([workerCode],{type:"text/javascript"})
+ );
+
  worker=new Worker(workerURL);
 
  worker.onmessage=e=>{
   const d=e.data;
 
   switch(d.type){
-
    case "ready":
     ready=true;
-    setStatus("بايثون جاهز");
-
-    if(runPending){
-     runPending=false;
-     executeCode();
+    status("PYTHON READY");
+    if(pending!==null){
+     const code=pending;
+     pending=null;
+     execute(code);
     }
     break;
 
-   case "stdout":
+   case "out":
     write(d.text);
     break;
 
-   case "stderr":
+   case "err":
    case "error":
    case "init-error":
-   case "install-error":
     write(d.text,"error");
-    if(d.type==="init-error"){
-     busy=false;
-     setStatus("فشل تحميل Python");
-    }
+    if(d.type==="init-error")status("ENGINE ERROR");
     break;
 
-   case "finished":
+   case "loading":
+    status("LOADING "+d.name);
+    write("Loading library: "+d.name);
+    break;
+
+   case "loaded":
+    write("Loaded: "+d.name,"success");
+    break;
+
+   case "package-error":
+    write("Library error: "+d.name+" "+d.text,"error");
+    break;
+
+   case "done":
     busy=false;
-    write("انتهى التنفيذ","success");
-    setStatus("اكتمل");
-    break;
-
-   case "installed":
-    write("تم تثبيت "+d.name,"success");
-    setStatus("جاهز");
+    status("FINISHED");
+    write("PROCESS FINISHED","success");
     break;
   }
  };
 
  worker.onerror=e=>{
   busy=false;
-  setStatus("خطأ في التشغيل");
+  status("ERROR");
   write(e.message,"error");
  };
 }
 
-function runCode(){
- showTerminal();
+function execute(code){
+ busy=true;
+ status("RUNNING");
+ worker.postMessage({type:"run",code});
+}
+
+function run(){
+ show();
 
  if(busy)return;
 
  $("output").textContent="";
- busy=true;
+ const code=editor.getValue();
 
  if(!worker){
-  runPending=true;
-  setStatus("تحميل Python...");
-  write("جاري تحميل محرك Python...");
-  createWorker();
+  pending=code;
+  init();
+  write("Starting Python engine...");
   return;
  }
 
  if(!ready){
-  runPending=true;
+  pending=code;
   return;
  }
 
- executeCode();
+ execute(code);
 }
-
-function executeCode(){
- if(!ready)return;
-
- $("output").textContent="";
- setStatus("يعمل...");
-
- worker.postMessage({
-  type:"run",
-  code:editor.getValue()
- });
-}
-
-function installPackage(){
- const name=$("package").value.trim();
-
- if(!name)return;
-
- if(!/^[a-zA-Z0-9_.-]+$/.test(name)){
-  write("اسم المكتبة غير صالح","error");
-  return;
- }
-
- showTerminal();
-
- if(!worker){
-  createWorker();
- }
-
- if(!ready){
-  write("انتظر تحميل Python ثم أعد طلب التثبيت","info");
-  return;
- }
-
- if(busy)return;
-
- busy=true;
- setStatus("تثبيت المكتبة...");
-
- worker.postMessage({
-  type:"install",
-  name
- });
-
- $("package").value="";
-}
-
-/* تحميل المحرك عند أول تشغيل فقط */
 
 window.addEventListener("pagehide",()=>{
  if(worker)worker.terminate();
  if(workerURL)URL.revokeObjectURL(workerURL);
 });
 
-changeFont();
+// Start Python automatically
+init();
 </script>
-
 </body>
 </html>
